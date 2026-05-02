@@ -1,0 +1,37 @@
+{
+  "manifest_version": 3,
+  "name": "Drive Life Manager",
+  "description": "Create Google Drive files with smart importance and retention tracking.",
+  "version": "0.1.0",
+  "action": {
+    "default_title": "Drive Life Manager",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "background": {
+    "service_worker": "assets/background.js",
+    "type": "module"
+  },
+  "permissions": ["storage", "tabs"],
+  "host_permissions": ["https://drive.google.com/*", "https://docs.google.com/*"],
+  "icons": {
+    "16": "icons/icon-16.svg",
+    "32": "icons/icon-32.svg",
+    "48": "icons/icon-48.svg",
+    "128": "icons/icon-128.svg"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://drive.google.com/*", "https://docs.google.com/*"],
+      "js": ["assets/contentScript.js"]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "drive-life-manager@example.com"
+    }
+  }
+}
