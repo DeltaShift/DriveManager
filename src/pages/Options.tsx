@@ -3,20 +3,23 @@ import { Button } from "../components/Button";
 import { Card } from "../components/Card";
 import { RetentionRulesTable } from "../components/RetentionRulesTable";
 import { useToast } from "../components/ToastProvider";
-import { calculateRetentionDate, getDefaultRetentionRules, validateRetentionRules } from "../services/retention";
-import { loadRetentionRules, resetRetentionRules, saveRetentionRules } from "../services/storage";
-import type { RetentionRule } from "../types";
+import { calculateRetentionDate, getDefaultFilenameSettings, getDefaultRetentionRules, validateRetentionRules } from "../services/retention";
+import { buildFinalFileName } from "../services/filename";
+import { loadFilenameSettings, loadRetentionRules, resetRetentionRules, saveFilenameSettings, saveRetentionRules } from "../services/storage";
+import type { FilenameSettings, RetentionRule } from "../types";
 import { formatDate } from "../utils/dates";
 
 export function Options() {
   const { pushToast } = useToast();
   const [rules, setRules] = useState<RetentionRule[]>(getDefaultRetentionRules());
+  const [filenameSettings, setFilenameSettings] = useState<FilenameSettings>(getDefaultFilenameSettings());
   const [isSaving, setIsSaving] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    void loadRetentionRules().then((loadedRules) => {
+    void Promise.all([loadRetentionRules(), loadFilenameSettings()]).then(([loadedRules, loadedFilenameSettings]) => {
       setRules(loadedRules);
+      setFilenameSettings(loadedFilenameSettings);
       setIsLoading(false);
     });
   }, []);
@@ -32,10 +35,15 @@ export function Options() {
     [rules]
   );
 
+  const filenamePreview = useMemo(() => {
+    const retentionDate = previews[0]?.retentionUntil ?? null;
+    return buildFinalFileName("Quarterly Plan", 8, retentionDate, filenameSettings);
+  }, [filenameSettings, previews]);
+
   const save = async () => {
     setIsSaving(true);
     try {
-      await saveRetentionRules(rules);
+      await Promise.all([saveRetentionRules(rules), saveFilenameSettings(filenameSettings)]);
       pushToast("Settings saved.");
     } catch (error) {
       pushToast(error instanceof Error ? error.message : "Unable to save settings.", "error");
@@ -71,11 +79,11 @@ export function Options() {
           </div>
         </header>
 
-        <Card className="bg-surface-900 text-white">
-          <p className="text-sm font-semibold">Safe mode is on: Drive Life Manager does not delete files from Google Drive yet.</p>
-          <p className="mt-2 text-sm text-surface-300">
-            Deletion is not active yet. This extension currently tracks retention dates only.
+        <Card className="border-amber-200 bg-amber-50">
+          <p className="text-sm font-semibold text-amber-900">
+            Deletion is disabled. Files are created in Drive, but cleanup is only tracked.
           </p>
+          <p className="mt-2 text-sm text-amber-800">Retention rules affect local tracking only. The extension does not delete Drive files.</p>
         </Card>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -85,6 +93,64 @@ export function Options() {
                 <p className="text-sm font-semibold">{validationError}</p>
               </Card>
             ) : null}
+
+            <Card>
+              <h2 className="text-lg font-semibold text-surface-900">Filename template</h2>
+              <p className="mt-2 text-sm text-surface-600">
+                Configure how generated filenames are built before the extension opens Google&apos;s frontend pages.
+              </p>
+
+              <div className="mt-4 grid gap-4">
+                <label className="text-sm text-surface-700" htmlFor="filename-template">
+                  <span className="mb-2 block font-medium">Prefix template</span>
+                  <input
+                    id="filename-template"
+                    className="w-full rounded-2xl border border-surface-200 px-4 py-3 text-sm focus:border-surface-400 focus:outline-none"
+                    value={filenameSettings.filenameTemplate}
+                    onChange={(event) =>
+                      setFilenameSettings((current) => ({
+                        ...current,
+                        filenameTemplate: event.target.value
+                      }))
+                    }
+                  />
+                </label>
+
+                <label className="flex items-center gap-3 rounded-2xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm text-surface-700">
+                  <input
+                    checked={filenameSettings.includeImportanceInName}
+                    type="checkbox"
+                    onChange={(event) =>
+                      setFilenameSettings((current) => ({
+                        ...current,
+                        includeImportanceInName: event.target.checked
+                      }))
+                    }
+                  />
+                  <span>Include importance in filename</span>
+                </label>
+
+                <label className="flex items-center gap-3 rounded-2xl border border-surface-200 bg-surface-50 px-4 py-3 text-sm text-surface-700">
+                  <input
+                    checked={filenameSettings.includeRetentionDateInName}
+                    type="checkbox"
+                    onChange={(event) =>
+                      setFilenameSettings((current) => ({
+                        ...current,
+                        includeRetentionDateInName: event.target.checked
+                      }))
+                    }
+                  />
+                  <span>Include retention date in filename</span>
+                </label>
+              </div>
+
+              <div className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
+                <p className="text-sm font-semibold text-emerald-900">Preview</p>
+                <p className="mt-2 text-sm text-emerald-800">{filenamePreview}</p>
+              </div>
+            </Card>
+
             <RetentionRulesTable rules={rules} onChange={setRules} />
           </section>
 

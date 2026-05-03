@@ -10,6 +10,9 @@ interface ManagedFileCardProps {
   compact?: boolean;
   onEditImportance?: (file: ManagedFile) => void;
   onMarkReviewed?: (file: ManagedFile) => void;
+  onOpenGoogleSearch?: (file: ManagedFile) => void;
+  onMarkRenameDone?: (file: ManagedFile) => void;
+  onDeleteFromGoogleDrive?: (file: ManagedFile) => void;
   onDelete?: (file: ManagedFile) => void;
 }
 
@@ -17,8 +20,11 @@ export function ManagedFileCard({
   file,
   compact = false,
   onDelete,
+  onDeleteFromGoogleDrive,
   onEditImportance,
-  onMarkReviewed
+  onMarkReviewed,
+  onMarkRenameDone,
+  onOpenGoogleSearch
 }: ManagedFileCardProps) {
   const meta = fileTypeMeta[file.type];
 
@@ -32,7 +38,7 @@ export function ManagedFileCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h3 className="truncate text-base font-semibold text-surface-900">{file.name}</h3>
+              <h3 className="truncate text-base font-semibold text-surface-900">{file.finalName}</h3>
               <p className="mt-1 text-sm text-surface-500">{meta.label}</p>
             </div>
 
@@ -56,29 +62,50 @@ export function ManagedFileCard({
               <p className="mt-1">{file.retentionUntil ? formatDate(file.retentionUntil) : "Forever"}</p>
             </div>
             <div>
-              <p className="text-xs uppercase tracking-[0.18em] text-surface-400">Timeline</p>
-              <p className="mt-1">{describeRetentionRule(file.retentionRule)}</p>
+              <p className="text-xs uppercase tracking-[0.18em] text-surface-400">Filename</p>
+              <p className="mt-1 truncate">{file.finalName}</p>
             </div>
+          </div>
+
+          <div className="mt-3 rounded-2xl border border-surface-200 bg-white/70 px-3 py-2 text-xs text-surface-500">
+            Frontend-created record. Drive file ID not verified yet. Automation status: {file.automationStatus}.
+            {file.lastDeletionAttempt ? ` Last deletion attempt: ${formatDate(file.lastDeletionAttempt)}.` : ""}
           </div>
 
           {!compact ? (
             <div className="mt-3 rounded-2xl bg-surface-50 px-3 py-2 text-xs text-surface-500">
+              {describeRetentionRule(file.retentionRule)}.{" "}
               {file.retentionUntil ? formatRelativeDate(file.retentionUntil) : "Permanent files are never scheduled for deletion."}
             </div>
           ) : null}
 
           {file.description ? <p className="mt-3 text-sm text-surface-500">{file.description}</p> : null}
 
-          {!compact && (onEditImportance || onMarkReviewed || onDelete) ? (
+          {!compact && (onEditImportance || onMarkReviewed || onOpenGoogleSearch || onMarkRenameDone || onDeleteFromGoogleDrive || onDelete) ? (
             <div className="mt-4 flex flex-wrap gap-2">
+              {onOpenGoogleSearch ? (
+                <Button variant="secondary" onClick={() => onOpenGoogleSearch(file)}>
+                  Open Google search
+                </Button>
+              ) : null}
               {onEditImportance ? (
                 <Button variant="secondary" onClick={() => onEditImportance(file)}>
                   Edit importance
                 </Button>
               ) : null}
+              {onMarkRenameDone && file.status === "needs_manual_rename" ? (
+                <Button variant="ghost" onClick={() => onMarkRenameDone(file)}>
+                  Rename manually done
+                </Button>
+              ) : null}
               {onMarkReviewed ? (
                 <Button variant="ghost" onClick={() => onMarkReviewed(file)}>
                   Mark as reviewed
+                </Button>
+              ) : null}
+              {onDeleteFromGoogleDrive ? (
+                <Button variant="danger" onClick={() => onDeleteFromGoogleDrive(file)} disabled={file.status === "trashed"}>
+                  Delete from Google Drive
                 </Button>
               ) : null}
               {onDelete ? (

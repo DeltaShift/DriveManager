@@ -39,12 +39,12 @@ export function Modal({ title, description, isOpen, onClose, children }: ModalPr
       onMouseDown={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-6 shadow-glow"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-5 shadow-glow"
         onMouseDown={(event) => event.stopPropagation()}
       >
-        <div className="mb-6 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4">
           <div>
-            <h2 id="modal-title" className="text-2xl font-semibold text-surface-900">
+            <h2 id="modal-title" className="text-xl font-semibold text-surface-900">
               {title}
             </h2>
             {description ? <p className="mt-2 text-sm text-surface-600">{description}</p> : null}

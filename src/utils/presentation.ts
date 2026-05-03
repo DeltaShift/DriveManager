@@ -51,12 +51,16 @@ export const getImportanceTone = (level: number) => {
 
 export const getStatusTone = (status: string) => {
   switch (status) {
+    case "trashed":
+      return "bg-slate-200 text-slate-700 ring-slate-300";
     case "reviewed":
       return "bg-cyan-100 text-cyan-700 ring-cyan-200";
     case "expired":
       return "bg-rose-100 text-rose-700 ring-rose-200";
     case "archived":
       return "bg-amber-100 text-amber-700 ring-amber-200";
+    case "needs_manual_rename":
+      return "bg-rose-100 text-rose-700 ring-rose-200";
     default:
       return "bg-emerald-100 text-emerald-700 ring-emerald-200";
   }

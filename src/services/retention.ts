@@ -1,7 +1,11 @@
-import type { CreateManagedFileInput, ManagedFile, RetentionRule } from "../types";
+import type { CreateManagedFileInput, FilenameSettings, ManagedFile, RetentionRule } from "../types";
 
 export const RETENTION_RULES_KEY = "drive-life-manager.retention-rules";
 export const MANAGED_FILES_KEY = "drive-life-manager.managed-files";
+export const FILENAME_SETTINGS_KEY = "drive-life-manager.filename-settings";
+export const PENDING_AUTOMATION_JOB_KEY = "drive-life-manager.pending-automation-job";
+export const PENDING_DELETE_JOB_KEY = "drive-life-manager.pending-delete-job";
+export const DELETION_LOGS_KEY = "drive-life-manager.deletion-logs";
 
 export const getImportanceLabel = (level: number): string => {
   if (level <= 2) {
@@ -34,6 +38,12 @@ export const getDefaultRetentionRules = (): RetentionRule[] => [
   { level: 9, label: "Critical", value: 10, unit: "years", action: "review" },
   { level: 10, label: "Permanent", value: null, unit: "forever", action: "keep" }
 ];
+
+export const getDefaultFilenameSettings = (): FilenameSettings => ({
+  includeImportanceInName: true,
+  filenameTemplate: "[IMP-{level}] {name}",
+  includeRetentionDateInName: false
+});
 
 export const calculateRetentionDate = (createdAt: string, rule: RetentionRule): string | null => {
   if (rule.unit === "forever" || rule.value === null) {
@@ -78,6 +88,8 @@ export const createManagedFile = (
   return {
     id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`,
     name: input.name.trim(),
+    baseName: input.baseName?.trim() || input.name.trim(),
+    finalName: input.finalName?.trim() || input.name.trim(),
     type: input.type,
     description: input.description?.trim() || undefined,
     importanceLevel: input.importanceLevel,
@@ -85,7 +97,10 @@ export const createManagedFile = (
     retentionUntil: calculateRetentionDate(createdAt, retentionRule),
     retentionRule,
     status: "active",
-    driveFileId: null
+    driveFileId: null,
+    webViewLink: null,
+    creationMethod: input.creationMethod ?? "google_editor_frontend",
+    automationStatus: input.automationStatus ?? "pending"
   };
 };
 

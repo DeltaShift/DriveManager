@@ -1,0 +1,8 @@
+.drive-life-host {
+  all: initial;
+}
+
+.drive-life-host,
+.drive-life-host * {
+  box-sizing: border-box;
+}

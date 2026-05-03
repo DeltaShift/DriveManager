@@ -1,16 +1,18 @@
 # Drive Life Manager
 
-Drive Life Manager is a Manifest V3 browser extension for Chrome and Firefox that helps users create Google Drive file records with an importance score and a retention timeline. This version is intentionally safe: it does not search Drive, does not delete Drive files, and does not implement OAuth yet.
+Drive Life Manager is a Manifest V3 browser extension for Chrome and Firefox that opens Google Drive frontend pages on user request, attempts safe in-browser automation, and tracks retention metadata locally. It does not use OAuth or the Google Drive API yet.
 
 ## Features
 
-- Modern popup for creating tracked Google Docs, Sheets, Slides, and folders
-- Three-step creation flow with importance scoring from 1 to 10
+- Compact popup for creating Google Docs, Sheets, Slides, and folders
+- Frontend-assisted Google creation and deletion flow with user confirmation
 - Editable retention rule settings for every importance level
-- Local dashboard for browsing tracked records, filtering, sorting, reviewing, and deleting local metadata
+- Filename template settings for generated names such as `[IMP-8] Quarterly Plan`
+- Background automation jobs injected only after popup or dashboard actions
+- Local dashboard for browsing tracked records, filtering, sorting, reviewing, searching, and deletion requests
 - Storage-backed retention rules and managed file records
 - Cross-browser wrapper that prefers `browser.*` and falls back to `chrome.*`
-- Placeholder Drive API service for future OAuth and Google Drive integration
+- No always-running content script and no automatic Drive page overlays
 
 ## Stack
 
@@ -25,12 +27,12 @@ Drive Life Manager is a Manifest V3 browser extension for Chrome and Firefox tha
 ```text
 src/
   components/
+  automation/
   pages/
   services/
   types/
   utils/
   background.ts
-  contentScript.ts
   index.css
   main.tsx
 public/
@@ -75,27 +77,22 @@ npm run dev
 
 For extension testing, use a production build and load `dist` as described above.
 
-## Safe mode
+## Current behavior
 
-This project currently tracks retention dates only.
-
-- No Google OAuth yet
-- No Google Drive search yet
-- No automatic deletion yet
-- No real Drive file deletion yet
-
-The placeholder integration layer is in `src/services/driveApiPlaceholder.ts`.
+- The popup starts a create job, opens Google's official page, and the background worker injects automation only for that matching tab.
+- Docs, Sheets, and Slides attempt automatic rename to the generated filename.
+- Folder creation attempts `New -> Folder` in Drive and falls back to a manual name prompt if that fails.
+- Delete requests open Drive search, require explicit confirmation, and only attempt Trash when one exact filename match can be identified.
+- `driveFileId` and `webViewLink` remain `null` until a real Drive API integration exists.
 
 ## Future integration points
 
-- Add Google OAuth flow
-- Replace placeholder create functions with real Drive API calls
-- Add real Drive file IDs to created records
-- Implement review and deletion workflows with explicit user consent
-- Add Drive search and sync
+- Add verified file linking with explicit user consent
+- Replace frontend automation with Drive API operations where reliability matters
+- Add richer job status feedback after the popup closes
 
 ## Notes on browser support
 
 - The extension uses Manifest V3 structure for both Chrome and Firefox.
 - Storage is implemented through a lightweight wrapper that works with `browser.storage.local` and `chrome.storage.local`.
-- Firefox MV3 support continues to evolve, so packaging may require checking the latest Mozilla extension notes when real OAuth and Drive APIs are added.
+- Firefox MV3 support continues to evolve, so packaging may require checking the latest Mozilla extension notes for tab and popup behavior.
